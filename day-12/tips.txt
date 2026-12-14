@@ -1,0 +1,24 @@
+What the input is: 36 rooms. Each has a 19×19 recursive grid of room names and a 19×19 mundane grid of # and .. The start room is T, as in the example. With 8 expansions and 19×19 rooms, the final map is 19^9 cells per side, about 3×10^11. You can't build it, so you need a smarter approach.
+
+Tips:
+
+Parse first. Read each Room "X": header, then the next 19 lines as the recursive grid and the next 19 as the mundane grid. Check your parser on the 5×5 example before using the real input.
+
+Treat the map as a fractal. After 8 expansions, one cell of the 19×19 root grid expands into a 19^8 block of rooms. Each of those rooms is a mundane 19×19 tile. Never expand cells you don't need.
+
+Compute each room's boundary distances bottom-up. For every room type at every level, build a table of shortest distances between boundary points: the 19 doorway cells on each of its 4 sides. That gives a 76×76 matrix per room. The one-step-expanded room (level 1) is a 19×19 grid of mundane tiles. Its boundary distances come from Dijkstra over its own 19×19 children, using the level-0 tables as edge weights. Level k uses the level k-1 tables the same way. Do this for all 36 rooms at each level. It's 36 × 8 small Dijkstra runs.
+
+Each side has one doorway. The statement says each side of a mundane room has a single opening, so the real boundary is just 4 cells per room, or 4×4 distances. That makes the tables tiny. Verify this on your input, because the mundane grids are 19 wide and the sample shows an opening in the middle of each edge.
+
+Check the example numbers. With 0 expansions on the example, you get 40. With 8 expansions, you get 19472200. Use both as regression tests.
+
+Handle the left and right edges separately. The start can be any open cell in the leftmost column, and the end any open cell in the rightmost column. At the top level, run a multi-source Dijkstra from every open left-edge cell of the top-level room's boundary. Take the minimum over the right-edge cells. Between levels, a path may leave a room and come back. So the 4×4 table is not enough on its own, and you'll need the left-edge-to-right-edge cells as extra entries in each table.
+
+Boundary distances can be asymmetric. A path can leave a room through one side and re-enter through another. Run Dijkstra on the graph of doorway nodes, not only straight-through paths.
+
+Pitfalls.
+
+Counting steps versus cells: the example's 40 steps are moves, not cells visited.
+Room names are case-sensitive (t and T differ).
+Use a recursion depth of 8 expansions, not 9, and lru_cache or a dict keyed on (room, level).
+Python ints handle the sizes fine.
